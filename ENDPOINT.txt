@@ -1,0 +1,20 @@
+Estacas solares | Harold Alvarez de los Reyes
+Base local: http://127.0.0.1:8080
+Panel web: GET /panel
+Los servicios siguientes devuelven JSON. En POST usar Content-Type: application/json.
+
+POST /api/estacas
+Entrada: {"codigo":"SOL-01","lote":"Cacao norte"}
+Salida 201: {"mensaje":"Estaca registrada."}. 409: código repetido; 400: datos inválidos.
+GET /api/estacas
+Salida 200: lista de objetos codigo y lote, ordenada por código. Sin registros: [].
+
+POST /api/mediciones
+Entrada: {"estaca":"SOL-01","fecha":"2025-05-08T08:30","temperatura":26.4,"humedad":24,"luz":18000}
+Salida 201: {"mensaje":"Medición registrada."}. 422: estaca inexistente; 400: dato o fecha inválidos.
+Unidades: temperatura ambiental en °C (-40 a 85), humedad del suelo en % (0 a 100), luz en lux (0 a 200000). Fecha ISO local de Colombia, no futura.
+GET /api/mediciones
+Salida 200: arreglo con id, estaca, fecha, temperatura, humedad, luz y alerta. Orden descendente por fecha e id.
+GET /api/alertas
+Salida 200: el mismo esquema de mediciones, filtrado por alerta=true. Alerta cuando la humedad es inferior al 30 %. Una lectura posterior normal no borra el evento histórico.
+Toda escritura con otro tipo de contenido responde 415.

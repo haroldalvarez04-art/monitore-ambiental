@@ -1,0 +1,435 @@
+{
+  "info": {
+    "name": "Estacas solares - Harold Alvarez de los Reyes",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://127.0.0.1:8080"
+    }
+  ],
+  "item": [
+    {
+      "name": "Registrar estaca",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base}}/api/estacas",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "estacas"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"{{estaca}}\", \"lote\": \"Cacao del norte\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "pm.collectionVariables.set('estaca','P-'+Date.now().toString(36).toUpperCase());"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar código repetido",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base}}/api/estacas",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "estacas"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"codigo\": \"{{estaca}}\", \"lote\": \"Cacao del norte\"}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 409', () => pm.response.to.have.status(409));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Consultar inventario",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base}}/api/estacas",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "estacas"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Contenido esperado', () => {pm.expect(pm.response.json().some(e=>e.codigo===pm.collectionVariables.get('estaca'))).to.be.true;});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guardar lectura seca",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base}}/api/mediciones",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "mediciones"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"estaca\": \"{{estaca}}\", \"fecha\": \"2025-03-04T08:30\", \"temperatura\": 26.4, \"humedad\": 29, \"luz\": 18000}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Guardar lectura en el umbral",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base}}/api/mediciones",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "mediciones"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"estaca\": \"{{estaca}}\", \"fecha\": \"2025-03-04T08:30\", \"temperatura\": 26.4, \"humedad\": 30, \"luz\": 18000}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 201', () => pm.response.to.have.status(201));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ver las dos lecturas",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base}}/api/mediciones",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "mediciones"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Contenido esperado', () => {pm.expect(pm.response.json().filter(e=>e.estaca===pm.collectionVariables.get('estaca')).length).to.equal(2);});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Comprobar una alerta bajo el umbral",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base}}/api/alertas",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "alertas"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Contenido esperado', () => {const alertas=pm.response.json().filter(e=>e.estaca===pm.collectionVariables.get('estaca')); pm.expect(alertas.length).to.equal(1); pm.expect(alertas[0].humedad).to.equal(29);});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar humedad de 101 por ciento",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base}}/api/mediciones",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "mediciones"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"estaca\": \"{{estaca}}\", \"fecha\": \"2025-03-04T08:30\", \"temperatura\": 26.4, \"humedad\": 101, \"luz\": 18000}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar código desconocido",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base}}/api/mediciones",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "mediciones"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"estaca\": \"NO-EXISTE\", \"fecha\": \"2025-03-04T08:30\", \"temperatura\": 26.4, \"humedad\": 29, \"luz\": 18000}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 422', () => pm.response.to.have.status(422));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar fecha imposible",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base}}/api/mediciones",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "mediciones"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"estaca\": \"{{estaca}}\", \"fecha\": \"2025-02-30T08:30\", \"temperatura\": 26.4, \"humedad\": 29, \"luz\": 18000}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Rechazar luz negativa",
+      "request": {
+        "method": "POST",
+        "url": {
+          "raw": "{{base}}/api/mediciones",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "mediciones"
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"estaca\": \"{{estaca}}\", \"fecha\": \"2025-03-04T08:30\", \"temperatura\": 26.4, \"humedad\": 29, \"luz\": -1}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 400', () => pm.response.to.have.status(400));"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Verificar que los rechazos no dejaron registros",
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{base}}/api/mediciones",
+          "host": [
+            "{{base}}"
+          ],
+          "path": [
+            "api",
+            "mediciones"
+          ]
+        },
+        "header": []
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('HTTP 200', () => pm.response.to.have.status(200));",
+              "pm.test('Contenido esperado', () => {pm.expect(pm.response.json().filter(e=>e.estaca===pm.collectionVariables.get('estaca')).length).to.equal(2);});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ]
+    }
+  ]
+}
